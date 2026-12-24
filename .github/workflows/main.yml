@@ -1,0 +1,43 @@
+name: Build Windows EXE (v2.7.1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        shell: pwsh
+        run: Expand-Archive -Path "windows-source-v2.7.1.zip" -DestinationPath "app" -Force
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: app
+        run: npm test
+
+      - name: Build Windows Installer (EXE)
+        working-directory: app
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload EXE Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Setup-Inventory-System-v2.7.1
+          path: app/dist/Setup-Inventory-System-v2.7.1.exe
+          if-no-files-found: error
